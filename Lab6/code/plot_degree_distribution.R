@@ -1,6 +1,5 @@
-# Reused from Lab 2 (plot_degree_distribution.R).
-# Plots the empirical degree distribution at t_max of every BA variant (no models).
-# Run from the code/ folder.
+# Reused from Lab 2
+# Plots the empirical degree distribution at t_max of every BA variant
 library(ggplot2)
 
 dir.create("../figures", showWarnings = FALSE)
@@ -12,7 +11,7 @@ for (l in 1:nrow(variants)) {
 
   degree_sequence <- read.table(file.path("..", variants$file[l]), header = FALSE)
   k <- degree_sequence$V1
-  k <- k[k > 0]   # log scale cannot show degree 0
+  k <- k[k > 0] # log scale cannot show degree 0
   N <- length(k)
   p <- table(k) / N
 

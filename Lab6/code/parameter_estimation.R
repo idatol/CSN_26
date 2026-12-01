@@ -1,12 +1,12 @@
-# Reused from Lab 2 (parameter_estimation.R).
+# Reused from Lab 2
 # Fits the ensemble of discrete distributions to the degree sequence at t_max of
 # every Barabasi-Albert variant and saves the minus log-likelihoods and parameters.
-# Only change w.r.t. Lab 2 (as required by the Lab 6 guide): model 3 is now the
+
+# Only change w.r.t. Lab 2: model 3 is now the
 # zeta distribution with a FIXED exponent gamma = 3 (instead of gamma = 2).
-# Run from the code/ folder.
-require("stats4") # for MLE
-require("VGAM") # for the Riemann-zeta function
-library(ggplot2) # for plotting
+require("stats4")
+require("VGAM")
+library(ggplot2)
 
 
 # plot of the functions
@@ -43,17 +43,17 @@ plot_fits <- function(x, fits, filename, title = "", truncate_y = FALSE, margin 
   df_fit$model <- factor(df_fit$model, levels = names(fits))
 
   # Fixed color / linetype per model, so they match across all plots
-  cols  <- setNames(scales::brewer_pal(palette = "Set1")(max(3, length(fits)))[seq_along(fits)],
+  color  <- setNames(scales::brewer_pal(palette = "Set1")(max(3, length(fits)))[seq_along(fits)],
                     names(fits))
-  ltys  <- setNames(rep_len("solid", length(fits)), names(fits))
+  line_type  <- setNames(rep_len("solid", length(fits)), names(fits))
 
   # Builds the log-log plots for a given set of fitted lines and saves them
   save_pair <- function(data_fit, file_base, plot_title, legend = TRUE, zoom = FALSE) {
     plot_normal <- ggplot(df, aes(x = k, y = p)) +
       geom_point(colour = "grey30", alpha = 0.7) +
       geom_line(data = data_fit, aes(colour = model, linetype = model), linewidth = 0.8) +
-      scale_colour_manual(values = cols) +
-      scale_linetype_manual(values = ltys) +
+      scale_colour_manual(values = color) +
+      scale_linetype_manual(values = line_type) +
       labs(x = "Degree k", y = "p(k)", title = if (identical(plot_title, "")) NULL else plot_title,
            colour = "Model", linetype = "Model")
     if (zoom) plot_normal <- plot_normal + coord_cartesian(ylim = c(y_min, NA))
@@ -70,13 +70,13 @@ plot_fits <- function(x, fits, filename, title = "", truncate_y = FALSE, margin 
     list(normal = plot_normal, loglog = plot_loglog)
   }
 
-  # 1) all models in one plot (zoomed if truncate_y = TRUE, with a _zoom suffix)
+  # 1) all models in one plot (zoomed if truncate_y = TRUE)
   combined <- save_pair(df_fit,
                         paste0(filename, "_all_models", if (truncate_y) "_zoom" else ""),
                         title,
                         zoom = truncate_y)
 
-  # 2) one plot per model (never zoomed)
+  # 2) one plot per model, never zoomed
   individual <- lapply(names(fits), function(nm) {
     safe_nm <- gsub("^_|_$", "", gsub("[^A-Za-z0-9]+", "_", nm))
     save_pair(df_fit[df_fit$model == nm, ],
@@ -90,14 +90,11 @@ plot_fits <- function(x, fits, filename, title = "", truncate_y = FALSE, margin 
 }
 
 
-
 # Barabasi-Albert variants to process (one degree sequence at t_max per variant)
 variants <- read.table("../list.txt", header = TRUE, as.is = c("model", "file"))
 
-# variable to save the data to csv files
 results <- data.frame()
 params  <- data.frame()
-
 
 
 for (l in 1:nrow(variants)) {
@@ -106,17 +103,17 @@ for (l in 1:nrow(variants)) {
 
   degree_sequence <- read.table(file.path("..", variants$file[l]), header = FALSE)
 
-  # All models have support k >= 1: drop isolated vertices (should not happen
-  # if the initial graph is connected) and report how many were removed
+  # All models have support k >= 1: drop isolated vertices and report how many
+  # were removed. This should not happen if the initial graph is connected.
   n_zero <- sum(degree_sequence$V1 == 0)
   if (n_zero > 0) cat("Removing", n_zero, "vertices of degree 0\n")
   x <- sort(degree_sequence$V1[degree_sequence$V1 > 0])
 
-  N <- length(x)            # number of nodes
-  M <- sum(x)               # sum of degrees
-  C <- sum(lfactorial(x))   # sum of log(k_i!)
+  N <- length(x)          # number of nodes
+  M <- sum(x)             # sum of degrees
+  C <- sum(lfactorial(x)) # sum of log(k_i!)
 
-  fits <- list()            # Collects the pmf of every model for this variant
+  fits <- list() # Collects the pmf of every model for this variant
 
 
 
@@ -154,17 +151,16 @@ for (l in 1:nrow(variants)) {
 
 
 
-  #Zeta with gamma = 3 (model 3, changed from gamma = 2 in Lab 2)
+  # Zeta with gamma = 3
   # Exponent predicted by the standard Barabasi-Albert model
-  minus_log_likelihood_zeta3 <- function() {
-    length(x) * log(zeta(3)) + 3 * sum(log(x)) }
   # No MLE is necessary because gamma is fixed at 3.
   # We calculate the negative log-likelihood directly.
+  minus_log_likelihood_zeta3 <- function() {
+    length(x) * log(zeta(3)) + 3 * sum(log(x)) }
 
   nll_zeta3 <- minus_log_likelihood_zeta3()
   cat("ZETA gamma = 3\n", "gamma =", 3, "\n", "-log L =", nll_zeta3, "\n\n")
   fits[["Zeta (gamma = 3)"]] <- make_zeta_pmf(3)
-
 
 
   #Zeta (model 4)
@@ -204,13 +200,13 @@ for (l in 1:nrow(variants)) {
   fits[[paste0("Right-truncated zeta (gamma = ", round(gamma_hat_t, 2), ")")]] <-
     make_zeta_trunc_pmf(gamma_hat_t, kmax)
 
-  #Altmann (additional model, as in Lab 2)
+  #Altmann
   # -L = N log(S) + gamma M' + delta M, with S = sum_{k=1}^{N} k^-gamma e^(-delta k)
-  Mp <- sum(log(x))   # M' = sum of log degrees
+  Msum <- sum(log(x))   # M' = sum of log degrees
 
   minus_log_likelihood_altmann <- function(gamma, delta) {
     S <- sum((1:N)^(-gamma) * exp(-delta * (1:N)))
-    N * log(S) + gamma * Mp + delta * M
+    N * log(S) + gamma * Msum + delta * M
   }
 
   mle_altmann <- mle(minus_log_likelihood_altmann,

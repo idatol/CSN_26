@@ -1,10 +1,11 @@
-# Reused from Lab 2 (summary_table.R): basic statistics of the degree sequence at
-# t_max of every BA variant, saved to results/table1.csv. Run from the code/ folder.
+# Reused from Lab 2
+# Basic statistics of the degree sequence at t_max of every BA variant
+# Saved to results/table1.csv
 summarise_variant <- function(variant, file) {
   k <- read.table(file, header = FALSE)$V1
-  k <- k[k > 0]                              # same filtering as parameter_estimation.R
-  N <- length(k)                             # number of nodes
-  M <- sum(k)                                # sum of degrees
+  k <- k[k > 0]  # same filtering as parameter_estimation.R
+  N <- length(k) # number of nodes
+  M <- sum(k)    # sum of degrees
   data.frame(Model = variant, N = N, MaxDegree = max(k),
              MeanDegree = M / N, InvMeanDegree = N / M)
 }
