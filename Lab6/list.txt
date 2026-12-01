@@ -1,0 +1,4 @@
+model file
+BA ./data/BA_degree_sequence.txt
+RandomAttachment ./data/RandomAttachment_degree_sequence.txt
+NoGrowth ./data/NoGrowth_degree_sequence.txt
