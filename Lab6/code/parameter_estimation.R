@@ -2,8 +2,15 @@
 # Fits the ensemble of discrete distributions to the degree sequence at t_max of
 # every Barabasi-Albert variant and saves the minus log-likelihoods and parameters.
 
-# Only change w.r.t. Lab 2: model 3 is now the
-# zeta distribution with a FIXED exponent gamma = 3 (instead of gamma = 2).
+# Changes w.r.t. Lab 2:
+# 1. Model 3 is the zeta distribution with a FIXED exponent gamma = 3 (instead of 2).
+# 2. The support of every model starts at kmin (the minimum possible degree, from
+#    list.txt) instead of 1: in BA and random attachment every vertex has degree
+#    >= m0, so models that put probability on k < m0 would be penalised unfairly.
+#    - Poisson and geometric are applied to the displaced degree y = k - kmin + 1
+#    - zeta models are normalised over k >= kmin: sum_{k=kmin}^{inf} k^-gamma
+#      = zeta(gamma, shift = kmin) (Hurwitz zeta)
+#    With kmin = 1 every formula reduces to the Lab 2 one.
 require("stats4")
 require("VGAM")
 library(ggplot2)
@@ -14,15 +21,19 @@ dir.create("../figures", showWarnings = FALSE)
 dir.create("../results", showWarnings = FALSE)
 
 # pmf factories: the fitted parameter is frozen when the function is created
-make_poisson_pmf    <- function(lambda) function(k) exp(k * log(lambda) - lambda - lfactorial(k)) / (1 - exp(-lambda))
-make_geometric_pmf  <- function(q)      function(k) (1 - q)^(k - 1) * q
-make_zeta_pmf       <- function(gamma)  function(k) k^(-gamma) / zeta(gamma)
-make_zeta_trunc_pmf <- function(gamma, kmax) {
-  H <- sum((1:kmax)^(-gamma))
+# (all of them have support k = kmin, kmin + 1, ...)
+make_poisson_pmf <- function(lambda, kmin) function(k) {
+  y <- k - kmin + 1
+  exp(y * log(lambda) - lambda - lfactorial(y)) / (1 - exp(-lambda))
+}
+make_geometric_pmf  <- function(q, kmin)     function(k) (1 - q)^(k - kmin) * q
+make_zeta_pmf       <- function(gamma, kmin) function(k) k^(-gamma) / zeta(gamma, shift = kmin)
+make_zeta_trunc_pmf <- function(gamma, kmin, kmax) {
+  H <- sum((kmin:kmax)^(-gamma))
   function(k) k^(-gamma) / H
 }
-make_altmann_pmf <- function(gamma, delta, N){
-  S <- sum((1:N)^(-gamma) * exp(-delta *(1:N))) #Same S as in the likelihood
+make_altmann_pmf <- function(gamma, delta, kmin, N){
+  S <- sum((kmin:N)^(-gamma) * exp(-delta * (kmin:N))) #Same S as in the likelihood
   function(k) (k^(-gamma) * exp(-delta * k)) / S
 }
 
@@ -102,70 +113,74 @@ for (l in 1:nrow(variants)) {
   print(variant)
 
   degree_sequence <- read.table(file.path("..", variants$file[l]), header = FALSE)
+  x <- sort(degree_sequence$V1)
 
-  # All models have support k >= 1: drop isolated vertices and report how many
-  # were removed. This should not happen if the initial graph is connected.
-  n_zero <- sum(degree_sequence$V1 == 0)
-  if (n_zero > 0) cat("Removing", n_zero, "vertices of degree 0\n")
-  x <- sort(degree_sequence$V1[degree_sequence$V1 > 0])
+  # Minimum possible degree of this variant (see list.txt): every model has
+  # support k >= kmin, so a smaller observed degree means kmin is wrong
+  kmin <- variants$kmin[l]
+  if (min(x) < kmin) stop("Observed degree ", min(x), " < kmin = ", kmin, " for ", variant)
 
   N <- length(x)          # number of nodes
   M <- sum(x)             # sum of degrees
-  C <- sum(lfactorial(x)) # sum of log(k_i!)
+
+  # Displaced degree for Poisson and geometric: y = 1 for k = kmin
+  y <- x - kmin + 1
+  My <- sum(y)             # sum of displaced degrees
+  C <- sum(lfactorial(y))  # sum of log(y_i!)
 
   fits <- list() # Collects the pmf of every model for this variant
 
 
 
-  #Displaced poisson (model 1)
-  # -L = -M log(lambda) + N (lambda + log(1 - e^-lambda)) + C
+  #Displaced poisson (model 1), applied to y
+  # -L = -My log(lambda) + N (lambda + log(1 - e^-lambda)) + C
   minus_log_likelihood_displaced_poisson <- function(lambda){
-    -M * log(lambda) + N * (lambda + log(1 - exp(-lambda))) + C }
+    -My * log(lambda) + N * (lambda + log(1 - exp(-lambda))) + C }
 
   mle_poisson <- mle(minus_log_likelihood_displaced_poisson,
-                     start = list(lambda = M / N),
+                     start = list(lambda = My / N),
                      method = "L-BFGS-B",
                      lower = c(0.0000001))
 
   lambda_hat <- attributes(summary(mle_poisson))$coef[1]
   cat("Displaced Poisson\n", "lambda =", lambda_hat, "\n", "-log L =", mle_poisson@min, "\n\n")
-  fits[["Displaced Poisson"]] <- make_poisson_pmf(lambda_hat)
+  fits[["Displaced Poisson"]] <- make_poisson_pmf(lambda_hat, kmin)
 
 
 
-  #Displaced geometric (model 2)
-  # -L = -(M - N) log(1 - q) - N log(q)
+  #Displaced geometric (model 2), applied to y
+  # -L = -(My - N) log(1 - q) - N log(q)
   minus_log_likelihood_geometric <- function(q){
-    -(M - N) * log(1 - q) - N * log(q)
+    -(My - N) * log(1 - q) - N * log(q)
   }
 
   mle_geometric <- mle(minus_log_likelihood_geometric,
-                       start = list(q = N / M),
+                       start = list(q = N / My),
                        method = "L-BFGS-B",
                        lower = c(0.0000001),
                        upper = c(0.9999999))
 
   q_hat <- attributes(summary(mle_geometric))$coef[1]
   cat("Displaced Geometric\n", "q =", q_hat, "\n", "-log L =", mle_geometric@min, "\n\n")
-  fits[["Displaced Geometric"]] <- make_geometric_pmf(q_hat)
+  fits[["Displaced Geometric"]] <- make_geometric_pmf(q_hat, kmin)
 
 
 
-  # Zeta with gamma = 3
+  # Zeta with gamma = 3 (model 3), support k >= kmin
   # Exponent predicted by the standard Barabasi-Albert model
   # No MLE is necessary because gamma is fixed at 3.
   # We calculate the negative log-likelihood directly.
   minus_log_likelihood_zeta3 <- function() {
-    length(x) * log(zeta(3)) + 3 * sum(log(x)) }
+    N * log(zeta(3, shift = kmin)) + 3 * sum(log(x)) }
 
   nll_zeta3 <- minus_log_likelihood_zeta3()
   cat("ZETA gamma = 3\n", "gamma =", 3, "\n", "-log L =", nll_zeta3, "\n\n")
-  fits[["Zeta (gamma = 3)"]] <- make_zeta_pmf(3)
+  fits[["Zeta (gamma = 3)"]] <- make_zeta_pmf(3, kmin)
 
 
-  #Zeta (model 4)
+  #Zeta (model 4), support k >= kmin
   minus_log_likelihood_zeta <- function(gamma) {
-    length(x) * log(zeta(gamma)) + gamma * sum(log(x))
+    N * log(zeta(gamma, shift = kmin)) + gamma * sum(log(x))
   }
 
   mle_zeta <- mle(minus_log_likelihood_zeta,
@@ -176,17 +191,17 @@ for (l in 1:nrow(variants)) {
 
   cat("ZETA gamma = parameter\n", "gamma =", gamma_hat, "\n", "-log L =", mle_zeta@min, "\n\n")
   nll_zeta <- mle_zeta@min
-  fits[[paste0("Zeta (gamma = ", round(gamma_hat, 2), ")")]] <- make_zeta_pmf(gamma_hat)
+  fits[[paste0("Zeta (gamma = ", round(gamma_hat, 2), ")")]] <- make_zeta_pmf(gamma_hat, kmin)
 
 
 
-  #Zeta - right-truncated (model 5)
+  #Zeta - right-truncated (model 5), support kmin <= k <= kmax
   #kmax = max degree (MLE of kmax, see Lab 2 report for the derivation)
   kmax <- max(x)
 
   minus_log_likelihood_zeta_truncated <- function(gamma) {
-    H <- sum((1:kmax)^(-gamma))
-    length(x) * log(H) + gamma * sum(log(x))
+    H <- sum((kmin:kmax)^(-gamma))
+    N * log(H) + gamma * sum(log(x))
   }
 
   mle_zeta_t <- mle(minus_log_likelihood_zeta_truncated,
@@ -198,14 +213,14 @@ for (l in 1:nrow(variants)) {
   cat("ZETA right-truncated\n", "gamma =", gamma_hat_t, "kmax =", kmax, "\n", "-log L =", mle_zeta_t@min, "\n\n")
   nll_zeta_truncated <- mle_zeta_t@min
   fits[[paste0("Right-truncated zeta (gamma = ", round(gamma_hat_t, 2), ")")]] <-
-    make_zeta_trunc_pmf(gamma_hat_t, kmax)
+    make_zeta_trunc_pmf(gamma_hat_t, kmin, kmax)
 
-  #Altmann
-  # -L = N log(S) + gamma M' + delta M, with S = sum_{k=1}^{N} k^-gamma e^(-delta k)
+  #Altmann, support kmin <= k <= N
+  # -L = N log(S) + gamma M' + delta M, with S = sum_{k=kmin}^{N} k^-gamma e^(-delta k)
   Msum <- sum(log(x))   # M' = sum of log degrees
 
   minus_log_likelihood_altmann <- function(gamma, delta) {
-    S <- sum((1:N)^(-gamma) * exp(-delta * (1:N)))
+    S <- sum((kmin:N)^(-gamma) * exp(-delta * (kmin:N)))
     N * log(S) + gamma * Msum + delta * M
   }
 
@@ -216,7 +231,7 @@ for (l in 1:nrow(variants)) {
 
   fits[[paste0("Altmann (gamma = ", round(coef(mle_altmann)[1], 2),
                ", delta = ", round(coef(mle_altmann)[2], 3), ")")]] <-
-    make_altmann_pmf(coef(mle_altmann)[1], coef(mle_altmann)[2], N)
+    make_altmann_pmf(coef(mle_altmann)[1], coef(mle_altmann)[2], kmin, N)
 
   cat("Altmann\n", "gamma =", coef(mle_altmann)[1], "delta =", coef(mle_altmann)[2], "\n", "-log L =", mle_altmann@min, "\n\n")
 
@@ -240,6 +255,7 @@ for (l in 1:nrow(variants)) {
     q        = unname(q_hat),
     gamma1   = unname(gamma_hat),
     gamma2   = unname(gamma_hat_t),
+    kmin     = kmin,
     kmax     = kmax,
     gamma3   = unname(coef(mle_altmann)[1]),
     delta    = unname(coef(mle_altmann)[2])
