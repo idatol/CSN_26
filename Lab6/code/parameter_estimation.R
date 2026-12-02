@@ -32,9 +32,18 @@ make_zeta_trunc_pmf <- function(gamma, kmin, kmax) {
   H <- sum((kmin:kmax)^(-gamma))
   function(k) k^(-gamma) / H
 }
+# log(S) for the Altmann model, S = sum_{k=kmin}^{N} k^-gamma e^(-delta k).
+# Computed as log-sum-exp: with large degrees e^(-delta k) underflows to 0 and
+# log(S) would become -Inf, so we factor out the largest term first.
+log_altmann_S <- function(gamma, delta, kmin, N) {
+  k <- kmin:N
+  log_terms <- -gamma * log(k) - delta * k
+  mx <- max(log_terms)
+  mx + log(sum(exp(log_terms - mx)))
+}
 make_altmann_pmf <- function(gamma, delta, kmin, N){
-  S <- sum((kmin:N)^(-gamma) * exp(-delta * (kmin:N))) #Same S as in the likelihood
-  function(k) (k^(-gamma) * exp(-delta * k)) / S
+  logS <- log_altmann_S(gamma, delta, kmin, N) #Same S as in the likelihood
+  function(k) exp(-gamma * log(k) - delta * k - logS)
 }
 
 # create one plot with all models
@@ -220,8 +229,7 @@ for (l in 1:nrow(variants)) {
   Msum <- sum(log(x))   # M' = sum of log degrees
 
   minus_log_likelihood_altmann <- function(gamma, delta) {
-    S <- sum((kmin:N)^(-gamma) * exp(-delta * (kmin:N)))
-    N * log(S) + gamma * Msum + delta * M
+    N * log_altmann_S(gamma, delta, kmin, N) + gamma * Msum + delta * M
   }
 
   mle_altmann <- mle(minus_log_likelihood_altmann,

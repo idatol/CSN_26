@@ -2,3 +2,9 @@ model file kmin
 BA ./data/BA_degree_sequence.txt 4
 RandomAttachment ./data/RandomAttachment_degree_sequence.txt 4
 NoGrowth ./data/NoGrowth_degree_sequence.txt 2
+
+NoGrowth_tmax1000 ./data/NoGrowth_tmax1000_degree_sequence.txt 2
+NoGrowth_tmax5000 ./data/NoGrowth_tmax5000_degree_sequence.txt 2
+NoGrowth_tmax10000 ./data/NoGrowth_tmax10000_degree_sequence.txt 2
+NoGrowth_tmax30000 ./data/NoGrowth_tmax30000_degree_sequence.txt 2
+NoGrowth_tmax50000 ./data/NoGrowth_tmax50000_degree_sequence.txt 2
