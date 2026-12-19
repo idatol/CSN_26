@@ -61,6 +61,5 @@ sim_many <- function(A, beta, gamma, p0, tmax, R) {
   sapply(seq_len(R), function(r) sim_sis(A, beta, gamma, p0, tmax))
 }
 
-
-net_cols <- c(ER = "#ef476f", BA = "#39103e", WS = "#2c4f33",
+net_cols <- c(ER = "#ef476f", BA = "#8338ec", WS = "#fb8500",
               Complete = "#06d6a0", Tree = "#118ab2", Star = "#ffd100")
