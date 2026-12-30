@@ -35,15 +35,14 @@ print(summary2, digits = 3)
 write.csv(summary2, "../results/task2_summary.csv", row.names = FALSE)
 saveRDS(curves, "../results/task2_curves.rds")
 
-png("../results/task2_below_above.png", width = 2400, height = 1500, res = 200)
-par(mfrow = c(2, 3), mar = c(4.2, 4.2, 2.5, 1))
+png("../results/task2_below_above.png", width = 1800, height = 1150, res = 200)
+par(mfrow = c(2, 3), mar = c(4, 4, 2.2, 0.5), mgp = c(2.3, 0.7, 0))
 for (name in names(nets)) {
   b <- curves[[paste(name, "below")]]; a <- curves[[paste(name, "above")]]
   ymax <- max(0.15, quantile(a, 0.99))
   plot(NA, xlim = c(0, tmax), ylim = c(0, ymax),
        xlab = "time step t", ylab = "fraction infected",
-       main = sprintf("%s (threshold beta/gamma = %.4f)",
-       name, 1 / lambda1(nets[[name]])))
+       main = bquote(.(name) * ":" ~ 1/lambda[1] == .(sprintf("%.4f", 1 / lambda1(nets[[name]])))))
   for (r in 1:R) {
     lines(0:tmax, b[, r], col = adjustcolor("#003049", 0.15))
     lines(0:tmax, a[, r], col = adjustcolor("#c1121f", 0.15))
@@ -51,6 +50,6 @@ for (name in names(nets)) {
   lines(0:tmax, rowMeans(b), col = "#003049", lwd = 2)
   lines(0:tmax, rowMeans(a), col = "#c1121f", lwd = 2)
   legend("topright", bty = "n", lwd = 2, col = c("#c1121f", "#003049"),
-         legend = c("1.2 x threshold", "0.8 x threshold"))
+         legend = c("s = 1.2", "s = 0.8"))
 }
 dev.off()
