@@ -1,6 +1,7 @@
 # extra checks: (1) validation of the code on cases with a known answer,
 # (2) robustness of the Task 2 result just above (and below) the threshold,
-# (3) Task 1 repeated with other random numbers on BA and the star.
+# (3) Task 1 repeated with other random numbers on BA and the star,
+# (4) clustering and localisation of the leading eigenvector of each network.
 # needs results/networks.rds from 02_task1.R; takes about 2 minutes on 4 cores
 source("01_functions.R")
 library(parallel)
@@ -37,6 +38,16 @@ add("complete graph: fraction after one step", f[2], ((N - m) * q + m * qi) / N)
 val <- do.call(rbind, val)
 print(val, digits = 5)
 write.csv(val, "../results/checks_validation.csv", row.names = FALSE)
+
+## 4. network statistics -------------------------------------------------------
+# n_eff = 1 / sum(v^4): effective number of nodes in the leading eigenvector v
+# (close to n if spread out, small if concentrated on a few hubs)
+loc <- data.frame(network = names(nets), n_eff = sapply(nets, function(g) {
+  v <- eigen(as.matrix(adj(g)), symmetric = TRUE)$vectors[, 1]
+  1 / sum(v^4) }), clustering = sapply(nets, transitivity), row.names = NULL)
+print(loc, digits = 3)
+write.csv(loc, "../results/checks_localisation.csv", row.names = FALSE)
+cat("ER component sizes:", sort(components(nets$ER)$csize), "\n")
 
 ## 2 and 3. robustness ---------------------------------------------------------
 # one block of R runs; alive_1000 and alive_end are numbers of runs

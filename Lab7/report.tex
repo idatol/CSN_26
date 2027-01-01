@@ -57,38 +57,43 @@ In Task 1 we used the same $\beta$, $\gamma$ and $p_0$ on every network and look
 
 \subsection{Networks}
 
-All the networks had $n=1000$ nodes. We used the three required models and three of the extra ones. For ER, BA and WS we chose the parameters so the mean degree was around 6, so that the comparison between them would be fair.
+All the networks had $n=1000$ nodes, as the assignment asked. We used the three required models and three of the extra ones. For ER, BA and WS we chose the parameters so the mean degree was around 6, so that the comparison between them would be fair and the differences would come from the structure and not from the number of edges. We picked 6 because it keeps the networks sparse, but still high enough that ER is basically connected (the expected number of isolated nodes is $n e^{-6} \approx 2.5$, and we got 3).
+
+We chose the three extra networks because together they cover very different values of $\lambda_1$. The complete graph has the largest $\lambda_1$ possible ($n-1$) and is the case where every node is like every other node, so we expected the theory to work best there. The star and the tree have exactly the same number of edges (999), but the star gets a big $\lambda_1$ from a single hub, while the tree has the smallest $\lambda_1$ of all our networks. We didn't include a regular lattice, since WS with a low rewiring probability is already close to one.
 
 \begin{itemize}
   \item \textbf{Erd\H{o}s--R\'enyi (ER):} $G(n,p)$ with $p = 6/(n-1)$.
   \item \textbf{Barab\'asi--Albert (BA):} preferential attachment with $m=3$ new edges per node.
-  \item \textbf{Watts--Strogatz (WS):} a ring where each node is linked to its 3 nearest neighbours on each side, with rewiring probability $0.05$.
+  \item \textbf{Watts--Strogatz (WS):} a ring where each node is linked to its 3 nearest neighbours on each side, with rewiring probability $0.05$. We used a low rewiring probability so it stays in the small-world range: a few shortcuts make the distances short, but most of the lattice and its high clustering is kept.
   \item \textbf{Complete graph:} all pairs of nodes are connected.
-  \item \textbf{Tree:} a balanced binary tree (every node has two children).
+  \item \textbf{Tree:} a balanced binary tree (every node has two children). We used two children because it's the simplest tree where the infection can still branch out, and it gives a very sparse network with no cycles.
   \item \textbf{Star:} one hub connected to the other 999 nodes.
 \end{itemize}
 
-We generated each network once (seed 1) and used the same networks in all the experiments. Table~\ref{tab:networks} describes them. The ER graph has 4 components, but that's just a few isolated nodes and everything else is connected. We got $\lambda_1$ from igraph's \texttt{eigen\_centrality}, which returns the leading eigenvalue of the adjacency matrix.
+We generated each network once (seed 1) and used the same networks in all the experiments. Table~\ref{tab:networks} describes them. The ER graph has 4 components, but that's one component with 997 nodes and three isolated nodes, which can never get infected unless they start infected. We got $\lambda_1$ from igraph's \texttt{eigen\_centrality}, which returns the leading eigenvalue of the adjacency matrix.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
-\begin{tabular}{lrrrrrr}
+\small
+\begin{tabular}{lrrrrrrrr}
 \toprule
-Network & Edges & Mean degree & Max degree & Components & $\lambda_1$ & $1/\lambda_1$ \\
+Network & Edges & Mean deg. & Max deg. & Comp. & Clustering & $\lambda_1$ & $1/\lambda_1$ & $n_{\mathrm{eff}}$ \\
 \midrule
-ER       & 3058   & 6.12  & 15  & 4 & 7.31  & 0.1368 \\
-BA       & 2994   & 5.99  & 81  & 1 & 13.28 & 0.0753 \\
-WS       & 3000   & 6.00  & 8   & 1 & 6.14  & 0.1628 \\
-Complete & 499500 & 999   & 999 & 1 & 999   & 0.0010 \\
-Tree     & 999    & 2.00  & 3   & 1 & 2.71  & 0.3686 \\
-Star     & 999    & 2.00  & 999 & 1 & 31.61 & 0.0316 \\
+ER       & 3058   & 6.12  & 15  & 4 & 0.005 & 7.31  & 0.1368 & 463  \\
+BA       & 2994   & 5.99  & 81  & 1 & 0.020 & 13.28 & 0.0753 & 28   \\
+WS       & 3000   & 6.00  & 8   & 1 & 0.451 & 6.14  & 0.1628 & 633  \\
+Complete & 499500 & 999   & 999 & 1 & 1     & 999   & 0.0010 & 1000 \\
+Tree     & 999    & 2.00  & 3   & 1 & 0     & 2.71  & 0.3686 & 93   \\
+Star     & 999    & 2.00  & 999 & 1 & 0     & 31.61 & 0.0316 & 4    \\
 \bottomrule
 \end{tabular}
-\caption{The six networks ($n=1000$). The last column is the theoretical threshold for $\beta/\gamma$.}
+\caption{The six networks ($n=1000$). Clustering is the global clustering coefficient (transitivity), $1/\lambda_1$ is the theoretical threshold for $\beta/\gamma$, and $n_{\mathrm{eff}} = 1/\sum_i v_i^4$ is the effective number of nodes in the leading eigenvector $v$ (normalised so $\sum_i v_i^2 = 1$).}
 \label{tab:networks}
 \end{table}
 
 The eigenvalues were what we expected. For the complete graph $\lambda_1 = n-1 = 999$, and for the star $\lambda_1 = \sqrt{n-1} \approx 31.6$. For ER it's close to the mean degree plus one, and for WS it's close to 6, which is the degree of the ring lattice before rewiring. BA has about the same mean degree as ER and WS, but the hubs push its $\lambda_1$ up to 13.3. The tree had the smallest $\lambda_1$, since it's very sparse and no node has more than 3 neighbours.
+
+We also added two numbers to the table that turned out to be useful later. The clustering coefficient is high only for WS (0.45, against 0.005 for ER), since it's almost a ring lattice. The last column, $n_{\mathrm{eff}}$, tells how many nodes the leading eigenvector is spread over. It's close to $n$ if the eigenvector is spread over the whole network and small if it sits on a few nodes. For BA it's only 28 and for the star only 4, so in these two networks $\lambda_1$ is mostly about the hubs.
 
 \subsection{Simulation}
 
@@ -100,7 +105,7 @@ The updates have to be done in parallel, so the state at time $t$ can only depen
 \]
 An infected node stays infected with probability $1-\gamma$. Node $i$ is infected at time $t$ if it stayed infected or if a neighbour infected it. This means a node can recover and get reinfected in the same step, which is how Chakrabarti et al.\ define the model too. Since the whole new state is computed from the old one, we never mix old and new states, and it's also much faster than looping over the edges.
 
-When no nodes are infected the infection can't come back, so if that happened we stopped the run and set the rest of the curve to zero. We repeated every experiment $R$ times with different random seeds and mostly report the mean over the runs. For the endemic level we averaged the fraction of infected nodes over the last 100 steps. Runs that had died out count as zero in this mean. We also counted how many runs were still infected at the end, and how long it took for the infection to die out.
+When no nodes are infected the infection can't come back, so if that happened we stopped the run and set the rest of the curve to zero. We repeated every experiment $R$ times with different random seeds and mostly report the mean over the runs. For the endemic level we averaged the fraction of infected nodes over the last 100 steps. The fraction jumps around a lot from one step to the next, so we wanted an average, and 100 steps is about 20 times the average time a node stays infected ($1/\gamma = 5$ steps) while still being at the end of the run. Runs that had died out count as zero in this mean. We also counted how many runs were still infected at the end, and how long it took for the infection to die out.
 
 \subsection{The deterministic model (NLDS)}
 
@@ -110,18 +115,19 @@ To figure out where our simulations and the theory disagreed, we also implemente
   \qquad
   \zeta_i(t) = \prod_{j} \bigl(1-\beta\,p_j(t-1)\bigr)^{A_{ij}},
 \]
-where $\zeta_i(t)$ is the probability that none of the neighbours infect node $i$. It's the same rule as in our simulation, just written with probabilities. So the only differences between the two are the independence assumption and the randomness. We started from $p_i(0)=p_0$ for all nodes, ran it for 3000 steps and took the mean of $p_i$ over the last 100 steps as the predicted endemic level.
+where $\zeta_i(t)$ is the probability that none of the neighbours infect node $i$. It's the same rule as in our simulation, just written with probabilities. So the only differences between the two are the independence assumption and the randomness. We started from $p_i(0)=p_0$ for all nodes, the same as the simulation, ran it for 3000 steps and took the mean of $p_i$ over the last 100 steps as the predicted endemic level. 3000 steps was enough for it to settle for all the values we used, except right at $s=1$, where it changes very slowly and was still creeping towards zero.
 
 The threshold comes from linearising this model around $p=0$, which gives $p(t+1) \approx \bigl((1-\gamma)I + \beta A\bigr)p(t)$. The largest eigenvalue of this matrix is $1-\gamma+\beta\lambda_1 = 1-\gamma(1-s)$, so the infection shrinks when $s<1$, and below the threshold it should shrink by a factor of about $1-\gamma(1-s)$ per step. Something we found useful is that this linear version is always an upper bound. The probability of being infected by at least one neighbour is at most the sum of the separate probabilities, $1-\prod_j(1-\beta p_j) \le \beta\sum_j p_j$. This holds for the actual random process too, not just the NLDS, and you don't need the independence assumption for it. So for $s<1$ the expected number of infected nodes has to go to zero, at least as fast as $(1-\gamma(1-s))^t$. Above the threshold there is no guarantee like this, and it's only the NLDS that says the infection survives.
 
 \subsection{Parameters}
 
 \begin{itemize}
-  \item \textbf{Task 1:} $\beta=0.02$, $\gamma=0.2$, $p_0=0.05$, $t_{\max}=3000$, $R=20$ runs per network. We picked $\beta/\gamma = 0.1$ because it's in the middle of the thresholds in Table~\ref{tab:networks}. It's above $1/\lambda_1$ for the complete graph, the star and BA, and below it for ER, WS and the tree, so the theory predicts an epidemic on three networks and no epidemic on the other three. At first we only ran 200 steps, but that turned out to be too short to see what really happened on BA, so we went up to 3000.
-  \item \textbf{Task 2:} we kept $\gamma=0.2$ and set $\beta$ so that $s$ was $20\%$ below or above the threshold, $\beta = c\,\gamma/\lambda_1$ with $c=0.8$ and $c=1.2$. We used $p_0=0.1$, $t_{\max}=1000$ and $R=20$. The higher $p_0$ was so the infection wouldn't die just because it started with very few nodes.
-  \item \textbf{Fine sweep:} $s$ from $0.8$ to $4$, in steps of $0.1$ close to the threshold and bigger steps further away, with $\gamma=0.2$, $p_0=0.1$, $t_{\max}=5000$ and $R=40$ runs per value. We say the infection survives at a value of $s$ if at least half of the runs are still infected at the end, and we call the smallest such $s$ the empirical threshold $s^*$. We saved the state at both $t=1000$ and $t=5000$ to see how much the result depends on how long we simulate. With 40 runs, a survival fraction around $0.5$ has a standard error of about $0.08$.
-  \item \textbf{Network size:} for BA and the star we repeated the fine sweep with $n=1000$, $4000$ and $16000$ nodes (new networks for each size), also with $t_{\max}=5000$ and $R=40$.
-  \item \textbf{Robustness:} we repeated the $s=1.2$ runs of Task 2 with $t_{\max}=5000$, changing one thing at a time: all nodes infected at the start ($p_0=1$, $R=20$), networks with $n=10\,000$ nodes ($R=20$, not the complete graph because its matrix would have $10^8$ entries), and ten other random networks each of ER, BA and WS (seeds 2--11, 10 runs per network, also at $s=0.8$). We also repeated Task 1 on BA and the star with 40 new runs each.
+  \item \textbf{$\gamma$ in all experiments:} we used $\gamma=0.2$ everywhere and changed $\beta$ to get the values of $s$ we wanted. The threshold only depends on $\beta/\gamma$, so we only needed to vary one of them, and keeping $\gamma$ fixed means a node always stays infected for 5 steps on average, so times like the extinction time can be compared between experiments. With $\gamma=0.2$, $\beta$ also stays well below 1 for every network and value of $s$ we used (the largest was $\beta \approx 0.29$, for the tree at $s=4$).
+  \item \textbf{Task 1:} $\beta=0.02$, $\gamma=0.2$, $p_0=0.05$, $t_{\max}=3000$, $R=20$ runs per network. We picked $\beta/\gamma = 0.1$ because it's in the middle of the thresholds in Table~\ref{tab:networks}. It's above $1/\lambda_1$ for the complete graph, the star and BA, and below it for ER, WS and the tree, so the theory predicts an epidemic on three networks and no epidemic on the other three. At first we only ran 200 steps, but that turned out to be too short to see what really happened on BA, so we went up to 3000. With $p_0=0.05$ the infection starts with 50 nodes, which is small enough that we could see whether it grows or shrinks, but big enough that it doesn't die in the first few steps just by chance. We used 20 runs because it was enough to see clear patterns (like 0 of 20 against 20 of 20) and kept the run time low.
+  \item \textbf{Task 2:} we kept $\gamma=0.2$ and set $\beta$ so that $s$ was $20\%$ below or above the threshold, $\beta = c\,\gamma/\lambda_1$ with $c=0.8$ and $c=1.2$. We chose $20\%$ because it's close enough to the threshold to count as ``slightly'' below and above, but far enough that the two cases should look clearly different. Much closer to $s=1$ everything changes very slowly, so the difference would be hard to see within the simulation time and easy to lose in the noise. We used $p_0=0.1$, $t_{\max}=1000$ and $R=20$. The higher $p_0$ was so the infection wouldn't die just because it started with very few nodes. Below the threshold all runs were gone before $t=200$, so 1000 steps was plenty there. Above the threshold it turned out not to be enough for ER, which is why we used 5000 steps in the later experiments.
+  \item \textbf{Fine sweep:} $s$ from $0.8$ to $4$, in steps of $0.1$ close to the threshold and bigger steps further away, with $\gamma=0.2$, $p_0=0.1$, $t_{\max}=5000$ and $R=40$ runs per value. We chose the range so that it goes from below the threshold to where every network survives in all runs, and used the small steps where the transitions happened. We say the infection survives at a value of $s$ if at least half of the runs are still infected at the end, and we call the smallest such $s$ the empirical threshold $s^*$. We checked that the 50\% cutoff doesn't matter much: using 30\% or 70\% instead moves $s^*$ by at most one grid step on five of the networks, because their survival curves are so steep. Only on the star, where the curve is much flatter, 70\% would give 3.5 instead of 2.8, which fits with what we found about the star in Section~\ref{sec:closer}. We saved the state at both $t=1000$ and $t=5000$ to see how much the result depends on how long we simulate. We used 40 runs here instead of 20 because we needed the survival fractions to be more precise to find $s^*$: with 40 runs, a survival fraction around $0.5$ has a standard error of about $0.08$.
+  \item \textbf{Network size:} for BA and the star we repeated the fine sweep with $n=1000$, $4000$ and $16000$ nodes (new networks for each size), also with $t_{\max}=5000$ and $R=40$. We picked these two because they had the biggest gap between $s^*$ and 1, and because their $\lambda_1$ grows with $n$ (through the hubs), while for ER and WS it's mostly set by the mean degree. Multiplying by 4 each time covered more than a factor 10 in size, and 16\,000 nodes was about as big as we could run in a reasonable time.
+  \item \textbf{Robustness:} we repeated the $s=1.2$ runs of Task 2 with $t_{\max}=5000$, changing one thing at a time: all nodes infected at the start ($p_0=1$, $R=20$), networks with $n=10\,000$ nodes ($R=20$, not the complete graph because its matrix would have $10^8$ entries), and ten other random networks each of ER, BA and WS (seeds 2--11, 10 runs per network, also at $s=0.8$). We also repeated Task 1 on BA and the star with 40 new runs each. Each of these tests one possible reason why the infection died at $s=1.2$: that it started with too few infected nodes, that the networks were too small, or that our particular random networks were unusual.
 \end{itemize}
 
 \subsection{Validation of the code}
@@ -129,7 +135,7 @@ The threshold comes from linearising this model around $p=0$, which gives $p(t+1
 
 We checked the code on cases where we know the right answer (script \texttt{05\_checks.R}). Table~\ref{tab:validation} shows that all of them came out as expected. The small differences in the last three random checks are sampling noise, since they are means over 200 runs. The two-node case tests the parallel update directly: with $\beta=\gamma=1$ the infected node always recovers and always infects the other one, so the infection should just change sides at every step. If we had updated one node at a time using the new states, it would have ended up with both nodes infected or none.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \small
 \begin{tabular}{p{9.2cm}ll}
@@ -155,14 +161,14 @@ Complete graph, 50 infected, $\beta=0.02$, $\gamma=0.2$: fraction after one step
 
 Figure~\ref{fig:task1} shows the fraction of infected nodes over time and Table~\ref{tab:task1} sums up the runs. The complete graph isn't in the left panel, because it sits at 1 the whole time and would take up the whole axis.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{task1_infected.png}
 \caption{Task 1 with $\beta=0.02$, $\gamma=0.2$ and $p_0=0.05$. Left: mean of 20 runs over the 3000 steps for all networks except the complete graph. The shaded bands go from the 10th to the 90th percentile. Right: the mean over the first 80 steps for all six networks, on a log scale.}
 \label{fig:task1}
 \end{figure}
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \begin{tabular}{lrrlrrrr}
 \toprule
@@ -194,14 +200,14 @@ BA was the network that didn't match the prediction. When we only looked at the 
 
 Figure~\ref{fig:task2} shows the runs with $s=0.8$ and $s=1.2$ for every network, and Table~\ref{tab:task2} has the numbers.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{task2_below_above.png}
 \caption{Simulations at $s=0.8$ (blue) and $s=1.2$ (red), with $\gamma=0.2$ and $p_0=0.1$. Thin lines are single runs and thick lines are the mean of 20 runs. The panel titles give the threshold $1/\lambda_1$ for $\beta/\gamma$. The y axis is different for the complete graph.}
 \label{fig:task2}
 \end{figure}
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \begin{tabular}{lrrrrrr}
 \toprule
@@ -223,20 +229,20 @@ Star     & 0.0051  & 0.0076  & 29   & 39  & 0/20  & 0     \\
 
 Below the threshold everything matched the theory. On all six networks every run died out, and quite fast (median between 29 and 89 steps).
 
-Above the threshold it was more mixed. On the complete graph all the runs survived and the infection settled at about $18\%$ of the nodes. On ER, 6 of the 20 runs were still infected at $t=1000$, but this didn't last: in the longer runs of Section~\ref{sec:closer}, none of the 40 ER runs at $s=1.2$ were still alive at $t=5000$. On BA, WS, the tree and the star all runs died out before $t=1000$, even though $s=1.2>1$. The infection did last longer at $s=1.2$ than at $s=0.8$ on every network, so the threshold does mark a change in behaviour. But on most of our networks $s=1.2$ wasn't enough to keep the infection alive.
+Above the threshold it was more mixed. On the complete graph all the runs survived and the infection settled at about $18\%$ of the nodes. On ER, 6 of the 20 runs were still infected at $t=1000$, but this didn't last: in the longer runs of Section~\ref{sec:closer}, only 1 of the 40 ER runs at $s=1.2$ was still alive at $t=5000$. On BA, WS, the tree and the star all runs died out before $t=1000$, even though $s=1.2>1$. The infection did last longer at $s=1.2$ than at $s=0.8$ on every network, so the threshold does mark a change in behaviour. But on most of our networks $s=1.2$ wasn't enough to keep the infection alive.
 
 So our results only partly agreed with the theory. The part about $s<1$ held every time, which isn't surprising since it's guaranteed by the upper bound in the methods. The part about $s>1$ didn't: slightly above 1 the infection only lasted on the complete graph.
 
 We also checked the decay below the threshold more closely. At $s=0.8$ the linear model predicts that the infection shrinks by a factor of $1-0.2\cdot 0.2 = 0.96$ per step. Figure~\ref{fig:decay} shows the mean curves on a log scale together with this prediction, and Table~\ref{tab:decay} compares the slopes. The complete graph followed the prediction almost exactly. All the other networks decayed faster, around twice as fast for the tree and the star. This fits with the bound from the methods, since the prediction is the slowest decay possible. Some of the extra speed comes from how we started the runs, because the initially infected nodes were random and not spread along the leading eigenvector, and the other directions decay faster. But the curves were steeper than the prediction the whole way down, so that's not the full explanation. We come back to why in Section~\ref{sec:nlds}.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.7\textwidth]{task2_decay_log.png}
 \caption{Mean fraction infected at $s=0.8$ on a log scale (20 runs). The dashed line is the decay $0.1\cdot 0.96^t$ predicted by the linear model.}
 \label{fig:decay}
 \end{figure}
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \begin{tabular}{lrrrrrr}
 \toprule
@@ -245,7 +251,7 @@ We also checked the decay below the threshold more closely. At $s=0.8$ the linea
 Fitted slope of $\log(\text{fraction})$ & $-0.058$ & $-0.077$ & $-0.069$ & $-0.038$ & $-0.091$ & $-0.093$ \\
 \bottomrule
 \end{tabular}
-\caption{Decay rate per step at $s=0.8$, fitted on the log of the mean curve from $t=5$ until it drops below $0.002$. The linear model predicts $\log(0.96) = -0.041$ for all networks.}
+\caption{Decay rate per step at $s=0.8$, fitted on the log of the mean curve from $t=5$ until it drops below $0.002$. We skipped the first steps because the random start takes a few steps to settle, and stopped at $0.002$ (two infected nodes on average) because after that the mean only depends on one or two runs and gets very noisy. The linear model predicts $\log(0.96) = -0.041$ for all networks.}
 \label{tab:decay}
 \end{table}
 
@@ -258,14 +264,14 @@ After Task 2 we wanted to know why the infection died out on most networks at $s
 
 The left panel of Figure~\ref{fig:survival} shows the fraction of the 40 runs that were still infected, at $t=1000$ and at $t=5000$, and Table~\ref{tab:sstar} gives the empirical threshold $s^*$ for every network.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{survival_fine.png}
 \caption{Fraction of runs still infected (40 runs per point, $\gamma=0.2$, $p_0=0.1$). Left: all six networks with $n=1000$, at $t=1000$ (dotted, open points) and $t=5000$ (solid). Right: BA and the star with $n=1000$, $4000$ and $16000$, at $t=5000$. The dashed vertical line is $s=1$.}
 \label{fig:survival}
 \end{figure}
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \begin{tabular}{lrrrr}
 \toprule
@@ -274,8 +280,8 @@ The left panel of Figure~\ref{fig:survival} shows the fraction of the 40 runs th
 Network & Theory $1/\lambda_1$ & $t=1000$ & $t=5000$ & Empirical $\beta/\gamma$ ($t=5000$) \\
 \midrule
 Complete & 0.0010 & 1.1 & 1.1 & 0.0011 \\
-Star     & 0.0316 & 2.4 & 2.8 & 0.089  \\
-BA       & 0.0753 & 1.5 & 1.5 & 0.113  \\
+Star     & 0.0316 & 2.6 & 2.8 & 0.089  \\
+BA       & 0.0753 & 1.5 & 1.6 & 0.120  \\
 ER       & 0.1368 & 1.3 & 1.3 & 0.178  \\
 WS       & 0.1628 & 1.4 & 1.5 & 0.244  \\
 Tree     & 0.3686 & 1.8 & 2.0 & 0.737  \\
@@ -285,9 +291,9 @@ Tree     & 0.3686 & 1.8 & 2.0 & 0.737  \\
 \label{tab:sstar}
 \end{table}
 
-The real threshold was above 1 for every network, but by very different amounts: 1.1 for the complete graph, 1.3 to 1.5 for ER, WS and BA, 2.0 for the tree and 2.8 for the star. For all networks except the star, survival went from almost nothing to almost every run within one or two grid steps. Running 5000 steps instead of 1000 moved $s^*$ by at most one step (0.1 or 0.2). So for these five networks there was a fairly clear transition, and $s^*$ doesn't depend much on how long we simulated.
+The real threshold was above 1 for every network, but by very different amounts: 1.1 for the complete graph, 1.3 to 1.6 for ER, WS and BA, 2.0 for the tree and 2.8 for the star. For all networks except the star, survival went from almost nothing to almost every run within one or two grid steps. Running 5000 steps instead of 1000 moved $s^*$ by at most one step (0.1 or 0.2). So for these five networks there was a fairly clear transition, and $s^*$ doesn't depend much on how long we simulated.
 
-The star behaved differently. The survival curve went up slowly between $s=2.4$ and $s=3.5$, and between $t=1000$ and $t=5000$ the curve moved quite a bit to the right ($s^*$ went from 2.4 to 2.8). So on the star there isn't really a sharp threshold. The infection just lasts longer the bigger $s$ is, and the value of $s^*$ we got depends on our choice of $t_{\max}$.
+The star behaved differently. At $t=5000$ the survival curve went up slowly between $s=2.6$ and $s=4$, and between $t=1000$ and $t=5000$ the curve moved quite a bit to the right. For example, at $s=2.6$ 80\% of the runs were alive at $t=1000$ but only 28\% at $t=5000$. So on the star there isn't really a sharp threshold. The infection just lasts longer the bigger $s$ is, and the value of $s^*$ we got depends on our choice of $t_{\max}$.
 
 Even though the theory got the absolute values wrong, $1/\lambda_1$ still put the networks in the right order. Sorting the networks by the theoretical threshold or by the empirical $\beta/\gamma$ gave the same order: complete, star, BA, ER, WS, tree. Since the grid has steps of 0.1--0.2, each empirical $\beta/\gamma$ is a bit uncertain, but the intervals for the different networks don't overlap, so the order holds. So $\lambda_1$ worked well for comparing networks even if it didn't give the exact threshold.
 
@@ -295,7 +301,7 @@ Even though the theory got the absolute values wrong, $1/\lambda_1$ still put th
 
 Our first guess was that it was a finite-size effect. With a finite number of nodes there is always some chance that the infection dies out by bad luck, especially when only a few nodes are infected. If that was the main reason, the gap should get smaller with more nodes.
 
-The right panel of Figure~\ref{fig:survival} shows what happened with BA and the star at 1000, 4000 and 16000 nodes. Size made a small difference close to the transition. For example, on the star at $s=2.6$, 10\% of the runs survived to $t=5000$ with 1000 nodes and 35--43\% with 4000 and 16000 nodes. For BA at $s=1.4$ it went from 0\% to around 20\%. But the curves only moved a little to the left. Even with 16 times more nodes, the star still needed about $s=2.8$ and BA about $s=1.5$--$1.6$. At $s \le 2.2$ for the star and $s \le 1.2$ for BA nothing survived at any size. So the network size might explain a small part of the gap, but not most of it. We can't rule out that much bigger networks would behave differently, but with the sizes we could run there was no sign of the gap closing for BA and the star. ER turned out to be different, as we show in Section~\ref{sec:robust}.
+The right panel of Figure~\ref{fig:survival} shows what happened with BA and the star at 1000, 4000 and 16000 nodes. Size made a small difference close to the transition. For example, on the star at $s=2.6$, 23\% of the runs survived to $t=5000$ with 1000 nodes, 30\% with 4000 and 43\% with 16000 nodes. For BA at $s=1.4$ it went from almost 0\% to around 30--35\%. But the curves only moved a little to the left. Even with 16 times more nodes, the star still needed about $s=2.8$ and BA about $s=1.6$. At $s \le 2.2$ for the star and $s \le 1.2$ for BA nothing survived at any size. So the network size might explain a small part of the gap, but not most of it. We can't rule out that much bigger networks would behave differently, but with the sizes we could run there was no sign of the gap closing for BA and the star. ER turned out to be different, as we show in Section~\ref{sec:robust}.
 
 For the star there's a simple reason why more nodes don't help. Near the threshold the leaves are infected with probability about $\beta p_h/\gamma$, where $p_h$ is the probability that the hub is infected. So the number of infected leaves is around $n\beta p_h/\gamma$, and together they reinfect the hub with probability about $n\beta^2 p_h/\gamma$ per step. With $\beta = s\gamma/\sqrt{n-1}$ this becomes about $s^2\gamma\,p_h$, where $n$ cancels out. So adding leaves doesn't make it easier for the hub to get reinfected after it recovers, and how long the infection lasts depends mostly on $s$.
 
@@ -304,11 +310,7 @@ For the star there's a simple reason why more nodes don't help. Near the thresho
 
 We also wanted to know if the result at $s=1.2$ depended on how we started the runs, on the particular random networks we got, or on the size of the other networks. Table~\ref{tab:robust} shows the runs that were still infected when we changed one thing at a time.
 
-% UPDATE AFTER RERUN: "Other random networks" and "n = 10000" use new random
-% networks, so with another igraph version the numbers can change a little
-% (source: results/checks_robustness.csv). The "Fine sweep" row comes from
-% results/fine_sweep.csv.
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \small
 \begin{tabular}{lrrrrrrr}
@@ -317,7 +319,7 @@ We also wanted to know if the result at $s=1.2$ depended on how we started the r
 \cmidrule(lr){2-3}
 Setting & $t=1000$ & $t=5000$ & \multicolumn{5}{c}{$t=5000$} \\
 \midrule
-Fine sweep ($n=1000$, $p_0=0.1$) & 16/40 & 0/40 & 0/40 & 0/40 & 40/40 & 0/40 & 0/40 \\
+Fine sweep ($n=1000$, $p_0=0.1$) & 11/40 & 1/40 & 0/40 & 0/40 & 40/40 & 0/40 & 0/40 \\
 All nodes infected at $t=0$ & 7/20 & 1/20 & 0/20 & 0/20 & 20/20 & 0/20 & 0/20 \\
 Other random networks & 42/100 & 0/100 & 0/100 & 0/100 & -- & -- & -- \\
 $n=10\,000$ & 20/20 & 20/20 & 0/20 & 0/20 & -- & 0/20 & 0/20 \\
@@ -336,7 +338,7 @@ The size did matter for ER. With $n=1000$ practically every run was gone at $t=5
 
 The comparison that helped us the most was between the simulations and the NLDS. Figure~\ref{fig:nlds} shows the endemic level from both. The NLDS had its threshold at $s=1$ on every network, as it should, and on our grid it was clearly above zero already at $s=1.1$. So the gap between $s^*$ and 1 comes from the difference between the random simulation and the deterministic model. The complete graph also works as a check of our code: there the two curves are on top of each other, which wouldn't happen if the simulation had a bug.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{sim_vs_nlds.png}
 \caption{Endemic level against $s$. Dashed: NLDS. Solid: simulations, mean over the last 100 steps (up to $t=5000$) and all 40 runs, where runs that died out count as zero. The dotted vertical line is $s=1$.}
@@ -347,8 +349,8 @@ We saw three different patterns:
 
 \begin{itemize}
   \item \textbf{Complete graph:} the simulation and the NLDS were almost identical. Every node gets a small amount of infection pressure from hundreds of neighbours, so treating the neighbours as independent is a very good approximation. This was the only network where the theory worked all the way down to the threshold.
-  \item \textbf{ER, WS and the tree:} here the simulation stayed below the NLDS, not only near the threshold but also further above it. For ER the gap was small, for example $43\%$ against $46\%$ at $s=2$. For WS it was bigger ($49\%$ against $55\%$ at $s=2$) and the curves only met around $s=3.5$. The tree had the biggest gap: $16\%$ against $41\%$ at $s=2$, and there was still a difference at $s=4$. We think this is because of correlations between neighbours. In a network where each node only has a few neighbours, the neighbours of an infected node are often infected too, so a lot of infection attempts hit nodes that are already infected, or go back to the node that infected them. The NLDS treats neighbours as independent and doesn't see this, so it thinks the infection spreads more efficiently than it does. The effect was strongest on the tree (at most 3 neighbours) and on WS (very clustered), and weaker on ER, which is more random. For ER the network size also plays a part close to the threshold (Section~\ref{sec:robust}). We didn't measure the correlations directly, so this is our interpretation. It would also explain why these networks decayed faster than the linear prediction in Task 2.
-  \item \textbf{BA and the star:} once the infection survived, the simulation matched the NLDS quite well. For example, on the star at $s=3$ the runs that survived had $8.6\%$ infected against $8.5\%$ predicted. The problem was the region just above $s=1$. There the NLDS predicted a very small endemic level, around $3\%$ for BA at $s=1.2$ and between $1\%$ and $6.5\%$ for the star when $s$ is between $1.2$ and $2.4$. On these networks the infection lives mostly around the hubs, so in practice it depends on a handful of nodes. If the hub recovers while only a few leaves are infected, the infection can disappear, and over thousands of steps that eventually happens. The NLDS only tracks probabilities, so it can't die out like this.
+  \item \textbf{ER, WS and the tree:} here the simulation stayed below the NLDS, not only near the threshold but also further above it. For ER the gap was small, for example $44\%$ against $46\%$ at $s=2$. For WS it was bigger ($49\%$ against $55\%$ at $s=2$) and the curves only met around $s=3.5$. The tree had the biggest gap: $16\%$ against $41\%$ at $s=2$, and there was still a difference at $s=4$. We think this is because of correlations between neighbours. In a network where each node only has a few neighbours, the neighbours of an infected node are often infected too, so a lot of infection attempts hit nodes that are already infected, or go back to the node that infected them. The NLDS treats neighbours as independent and doesn't see this, so it thinks the infection spreads more efficiently than it does. The effect was strongest on the tree (at most 3 neighbours) and on WS (clustering 0.45), and weaker on ER (clustering 0.005), which is more random. It also fits that WS and the tree still died out at $s=1.2$ with $10\,000$ nodes. For ER the network size also plays a part close to the threshold (Section~\ref{sec:robust}). We didn't measure the correlations directly, so this is our interpretation. It would also explain why these networks decayed faster than the linear prediction in Task 2.
+  \item \textbf{BA and the star:} once the infection survived, the simulation matched the NLDS quite well. For example, on the star at $s=3$ the runs that survived had $8.3\%$ infected against $8.5\%$ predicted. The problem was the region just above $s=1$. There the NLDS predicted a very small endemic level, around $3\%$ for BA at $s=1.2$ and between $1\%$ and $6.5\%$ for the star when $s$ is between $1.2$ and $2.4$. On these networks the infection lives mostly around the hubs, which fits with the leading eigenvector being concentrated on only 28 nodes for BA and 4 for the star ($n_{\mathrm{eff}}$ in Table~\ref{tab:networks}). So in practice the infection depends on a handful of nodes. If the hub recovers while only a few leaves are infected, the infection can disappear, and over thousands of steps that eventually happens. The NLDS only tracks probabilities, so it can't die out like this.
 \end{itemize}
 
 So the gap between $s^*$ and 1 seems to have two causes, and the NLDS ignores both of them: correlations between neighbours, which matter most on sparse local networks like the tree and WS, and random extinction when few nodes are infected, which matters most on networks dominated by hubs like the star and BA, and on ER when the network is small.
@@ -357,7 +359,7 @@ So the gap between $s^*$ and 1 seems to have two causes, and the NLDS ignores bo
 
 \begin{itemize}
   \item With 20 or 40 runs the survival fractions are rough. The 6 of 20 runs for ER in Task 2 only tell us that both outcomes are common. When 0 of 100 runs survive, the survival probability could still be up to about $3\%$ (95\% upper limit, treating the runs as independent).
-  \item ``Still infected'' always depends on how long we simulate. BA in Task 1 looked like an epidemic at $t=200$ and ER in Task 2 at $t=1000$, and both were gone later. In a finite network with $\beta<1$ and $\gamma<1$ every run dies out if we wait long enough, so $s^*$ is only valid for our $t_{\max}$ and our grid.
+  \item ``Still infected'' always depends on how long we simulate. BA in Task 1 looked like an epidemic at $t=200$ and ER in Task 2 at $t=1000$, and both were (almost) completely gone later. In a finite network with $\beta<1$ and $\gamma<1$ every run dies out if we wait long enough, so $s^*$ is only valid for our $t_{\max}$ and our grid.
   \item We used $\gamma=0.2$ in all the experiments. The theory only depends on $\beta/\gamma$, but we didn't check whether the simulations behave the same for other values of $\gamma$.
   \item The main results use one network of each type. We only repeated $s=0.8$ and $s=1.2$ on other random networks, not the whole sweep.
   \item The finer size comparison was only done for BA and the star. For ER, WS and the tree we only tried one bigger size and one value of $s$, so we don't know how $s^*$ changes with $n$ for them.
@@ -369,6 +371,8 @@ So the gap between $s^*$ and 1 seems to have two causes, and the NLDS ignores bo
 We simulated the SIS model with parallel updates on six networks with 1000 nodes and compared the results with the threshold $\beta/\gamma = 1/\lambda_1$ from Chakrabarti et al.
 
 In Task 1 the infection died out quickly on the three networks with $s<1$ and survived on the complete graph and the star. The complete graph was by far the most prone to epidemics. BA, with $s=1.33$, didn't match the prediction: the infection lasted for a few hundred steps, much longer than on ER and WS, but in the end it died out in every run. We only saw this because we ran the simulation longer than we first planned.
+
+We checked our simulation code on several cases with a known answer, and it passed all of them.
 
 In Task 2 the infection died out on every network just below the threshold. This agrees with the theory, and it actually has to happen because the linear model is an upper bound. On the complete graph the decay rate was the same as the linear model predicted, and on the other networks it was faster. Just above the threshold the infection only lasted on the complete graph.
 

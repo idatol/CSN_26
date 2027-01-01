@@ -2,6 +2,9 @@ source("01_functions.R")
 library(parallel)
 nets <- readRDS("../results/networks.rds")
 ncores <- max(1, detectCores() - 2)
+# parallel-safe random numbers so mclapply gives the same results every run
+# (with the same number of cores); switched back at the end of the script
+RNGkind("L'Ecuyer-CMRG")
 gamma <- 0.2
 
 # ---------------------------------------------------------------------------
@@ -175,3 +178,5 @@ legend("bottomright", bty = "n", lwd = 2, cex = 0.85,
        lty = rep(ltys, 2), pch = rep(pchs, 2),
        legend = paste(rep(c("BA", "Star"), each = 3), "n =", rep(sizes, 2)))
 dev.off()
+
+RNGkind("Mersenne-Twister")  # back to the default for the other scripts

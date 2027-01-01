@@ -1,9 +1,9 @@
 "check","got","expected"
 "lambda1 star = sqrt(n-1)",31.6069612585582,31.6069612585582
 "lambda1 complete = n-1",999,999
-"lambda1 by eigen(): ER",7.30787760168086,7.30787760168085
+"lambda1 by eigen(): ER",7.30787760168085,7.30787760168085
 "lambda1 by eigen(): BA",13.2840492431547,13.2840492431547
-"lambda1 by eigen(): WS",6.14201622127628,6.14201622127629
+"lambda1 by eigen(): WS",6.1420162212763,6.1420162212763
 "lambda1 by eigen(): Complete",999,999.000000000009
 "lambda1 by eigen(): Tree",2.71303358158676,2.71303358158676
 "lambda1 by eigen(): Star",31.6069612585582,31.6069612585582
@@ -11,4 +11,4 @@
 "beta = 0: fraction at t = 10",0.106465,0.1073741824
 "parallel update: min fraction",0.5,0.5
 "parallel update: max fraction",0.5,0.5
-"complete graph: fraction after one step",0.650215,0.650322786773493
+"complete graph: fraction after one step",0.650215000000001,0.650322786773493
